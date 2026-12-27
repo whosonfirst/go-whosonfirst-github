@@ -204,6 +204,9 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 
 				list_opts := new(github.ListOptions)
 				c, _, err := client.Repositories.GetCommit(ctx, org, *r.Name, *last_commit.SHA, list_opts)
+				if err != nil {
+					return fmt.Errorf("get commit %s for %s/%s: %w", *last_commit.SHA, org, *r.Name, err)
+				}
 
 				if len(c.Files) == 0 {
 					slog.Info("No files in last commit", "org", org, "repo", *r.Name, "sha", *last_commit.SHA)
