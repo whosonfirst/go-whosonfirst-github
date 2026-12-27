@@ -1,3 +1,4 @@
+// Package organizations lists and creates GitHub repositories.
 package organizations
 
 import (
@@ -11,25 +12,30 @@ import (
 	"github.com/whosonfirst/go-whosonfirst-github/util"
 )
 
+// ListOptions filters repositories by name, fork status, archive status and activity.
+// All filters must pass. Prefix matching is case-sensitive, and exclusions take
+// precedence. Setting both Forked and NotForked matches no repositories.
 type ListOptions struct {
-	Prefix          []string
-	Exclude         []string
-	Forked          bool
-	NotForked       bool
-	ExcludeArchived bool
-	AccessToken     string
-	PushedSince     *time.Time
-	Debug           bool
-	EnsureCommits   bool
+	Prefix          []string   // If nonempty, require a name starting with any of these prefixes.
+	Exclude         []string   // Skip names starting with any of these prefixes.
+	Forked          bool       // Include only forks.
+	NotForked       bool       // Skip forks.
+	ExcludeArchived bool       // Skip archived repositories.
+	AccessToken     string     // Leave empty for unauthenticated requests.
+	PushedSince     *time.Time // If set, skip repositories last pushed before this time.
+	Debug           bool       // Log push time comparisons.
+	EnsureCommits   bool       // Require the first commit returned since PushedSince (if set) to list at least one file of any type.
 }
 
+// CreateOptions describes a repository to create and the credentials to use.
 type CreateOptions struct {
-	AccessToken string
-	Name        string
-	Description string
-	Private     bool
+	AccessToken string // Token used to authenticate the creation request.
+	Name        string // Repository name without the owner.
+	Description string // Repository description.
+	Private     bool   // Create a private repository.
 }
 
+// NewDefaultListOptions returns options for an unauthenticated, unfiltered listing.
 func NewDefaultListOptions() *ListOptions {
 
 	opts := ListOptions{
@@ -46,7 +52,8 @@ func NewDefaultListOptions() *ListOptions {
 	return &opts
 }
 
-// CreateRepo is a helper method for creating a new
+// CreateRepo creates a repository in org_name, or under the authenticated
+// user's account if org_name is empty.
 func CreateRepo(org_name string, opts *CreateOptions) error {
 
 	// https://docs.github.com/en/rest/reference/repos#create-an-organization-repository
@@ -74,6 +81,8 @@ func CreateRepo(org_name string, opts *CreateOptions) error {
 	return nil
 }
 
+// ListRepos returns matching repository names in GitHub's response order.
+// On error it returns the names collected so far along with the error.
 func ListRepos(org string, opts *ListOptions) ([]string, error) {
 
 	repos := make([]string, 0)
@@ -88,6 +97,9 @@ func ListRepos(org string, opts *ListOptions) ([]string, error) {
 	return repos, err
 }
 
+// ListReposWithCallback calls cb for each matching repository in the order
+// GitHub returns them across pages. A callback error stops the listing
+// and is wrapped in the returned error.
 func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.Repository) error) error {
 
 	client, ctx, err := util.NewClientAndContext(opts.AccessToken)
