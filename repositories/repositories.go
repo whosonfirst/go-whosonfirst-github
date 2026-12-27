@@ -1,3 +1,4 @@
+// Package repositories lists files changed in GitHub commits.
 package repositories
 
 import (
@@ -13,17 +14,24 @@ import (
 	"github.com/whosonfirst/go-whosonfirst-github/util"
 )
 
+// ListCommitFileCallback processes one file change. Returning an error stops
+// iteration, but the returned error from ListCommitFilesWithCallback does
+// not preserve the callback error.
 type ListCommitFileCallback func(context.Context, *github.CommitFile) error
 
+// ListCommitFilesOptions selects a repository, commits and file paths to inspect.
 type ListCommitFilesOptions struct {
-	AccessToken string
-	Org         string
-	Repo        string
-	Since       *time.Time
-	MaxCommits  int
-	Matching    *regexp.Regexp
+	AccessToken string         // Leave empty for unauthenticated requests.
+	Org         string         // Repository owner.
+	Repo        string         // Repository name without the owner.
+	Since       *time.Time     // If set, request commits since this time.
+	MaxCommits  int            // A positive value limits the number of commits inspected before file filtering.
+	Matching    *regexp.Regexp // If set, process only repository-relative paths matching this expression.
 }
 
+// ListCommitFiles returns distinct matching file paths in unspecified order.
+// It uses the same commit and page limits as ListCommitFilesWithCallback
+// and returns a nil slice on error.
 func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]string, error) {
 
 	lookup := new(sync.Map)
@@ -50,6 +58,11 @@ func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]strin
 	return files, nil
 }
 
+// ListCommitFilesWithCallback calls cb in GitHub response order for each
+// matching file change. The same path may occur in multiple commits.
+// Only the first page of commits is requested. Within a commit, the page
+// comparison uses the initial page number throughout, so a multi-page
+// response can cause repeated requests and callbacks.
 func ListCommitFilesWithCallback(ctx context.Context, opts *ListCommitFilesOptions, cb ListCommitFileCallback) error {
 
 	client, _, err := util.NewClientAndContext(opts.AccessToken)
