@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/go-github/v74/github"
+	"github.com/sfomuseum/go-flags/multi"
 	"github.com/whosonfirst/go-whosonfirst-github/util"
 )
 
@@ -171,13 +172,37 @@ func Clone(dest string, repo *github.Repository, giturl bool, throttle chan bool
 	return nil
 }
 
+func repositoryFilter(fs *flag.FlagSet) func(string) bool {
+	var prefixes, exclusions multi.MultiString
+	fs.Var(&prefixes, "prefix", "Include repositories with any of these prefixes (repeatable, default whosonfirst-data)")
+	fs.Var(&exclusions, "exclude", "Exclude repositories with any of these prefixes (repeatable)")
+
+	return func(name string) bool {
+		for _, prefix := range exclusions {
+			if prefix != "" && strings.HasPrefix(name, prefix) {
+				return false
+			}
+		}
+
+		// An explicit empty prefix matches all repositories.
+		if len(prefixes) == 0 {
+			return strings.HasPrefix(name, "whosonfirst-data")
+		}
+		for _, prefix := range prefixes {
+			if strings.HasPrefix(name, prefix) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
 func main() {
 
 	procs := flag.Int("procs", 20, "The number of concurrent processes to clone with")
 	dest := flag.String("destination", "/usr/local/data", "Where to clone repositories to")
 	org := flag.String("org", "whosonfirst-data", "The name of the organization to clone repositories from")
-	prefix := flag.String("prefix", "whosonfirst-data", "Limit repositories to only those with this prefix")
-	exclude := flag.String("exclude", "", "Exclude repositories with this prefix")
+	matches := repositoryFilter(flag.CommandLine)
 	giturl := flag.Bool("giturl", false, "Clone using Git URL (rather than default HTTPS)")
 	dryrun := flag.Bool("dryrun", false, "Go through the motions but don't actually clone (or update) anything")
 	strict := flag.Bool("strict", false, "If any attempt to clone a repo fails trigger a fatal error")
@@ -228,11 +253,7 @@ func main() {
 
 		for _, r := range repos {
 
-			if *prefix != "" && !strings.HasPrefix(*r.Name, *prefix) {
-				continue
-			}
-
-			if *exclude != "" && strings.HasPrefix(*r.Name, *exclude) {
+			if !matches(*r.Name) {
 				continue
 			}
 

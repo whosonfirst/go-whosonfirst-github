@@ -130,15 +130,19 @@ Usage of ./bin/wof-clone-repos:
     	Where to clone repositories to (default "/usr/local/data")
   -dryrun
     	Go through the motions but don't actually clone (or update) anything
+  -exclude value
+        Exclude repositories with any of these prefixes (repeatable)
   -giturl
     	Clone using Git URL (rather than default HTTPS)
   -org string
     	The name of the organization to clone repositories from (default "whosonfirst-data")
-  -prefix string
-    	Limit repositories to only those with this prefix (default "whosonfirst-data")
+  -prefix value
+        Include repositories with any of these prefixes (repeatable, default whosonfirst-data)
   -procs int
     	The number of concurrent processes to clone with (default 20)
 ```
+
+For example, pass `-prefix data- -prefix tools- -exclude data-old- -exclude tools-old-` to select either prefix and skip both old collections. Use `-prefix ''` to include all names before exclusions.
 
 #### wof-list-repos
 
