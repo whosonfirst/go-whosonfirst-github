@@ -76,7 +76,7 @@ func Clone(dest string, repo *github.Repository, giturl bool, throttle chan bool
 		dot_git := filepath.Join(local, ".git")
 
 		git_dir := fmt.Sprintf("--git-dir=%s", dot_git)
-		work_tree := fmt.Sprintf("--work-tree=%s", dot_git)
+		work_tree := fmt.Sprintf("--work-tree=%s", local)
 
 		git_args = []string{git_dir, work_tree, "pull", "origin", "master"}
 	}
