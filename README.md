@@ -2,6 +2,10 @@
 
 Go package for working with Who's On First GitHub repositories.
 
+## Deprecation notice
+
+This package has been deprecated and will no longer be updated. Its functionality has been merged in to the [whosonfirst/go-whosonfirst](https://github.com/whosonfirst/go-whosonfirst) package.
+
 ## Important
 
 Here's a weird thing. If you try to use this code, either via the CLI tools or in your own packages, using `go run ... ` it will fail with incomprehensible "bad file descriptor" errors whenever the `google/go-github` code tries to make an HTTP request. If you compile things and run the same code as a binary everything works fine. Computers, amirite?
